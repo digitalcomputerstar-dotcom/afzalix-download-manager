@@ -250,5 +250,15 @@ func looksDirectFile(raw string) bool {
 	if err != nil {
 		return false
 	}
-	return directExts[strings.ToLower(path.Ext(u.Path))]
+	ext := strings.ToLower(path.Ext(u.Path))
+	if directExts[ext] {
+		return true
+	}
+	// Koi bhi file extension (jo web page na ho) direct file hai —
+	// .dat, .bin, .dmg waghera ko video engine par nahi bhejna.
+	switch ext {
+	case "", ".html", ".htm", ".php", ".aspx", ".asp", ".jsp", ".jspx", ".cfm", ".shtml":
+		return false
+	}
+	return true
 }

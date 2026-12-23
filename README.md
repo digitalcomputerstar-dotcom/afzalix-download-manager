@@ -53,6 +53,29 @@ go install github.com/wailsapp/wails/v2/cmd/wails@latest
 wails build -platform windows/amd64 -nsis
 ```
 
+## Mister Download Manager walay functions
+
+Mister/Afzal Download Manager ke functions check karke ye sab is mein hain:
+segmented parallel download + resume, browser extension (video button,
+quality menu, download catch, grabber, gallery), video page download
+(yt-dlp + ffmpeg engine), HLS live capture, **torrent/magnet**, categories
+apnay folders ke saath, queue + scheduler, speed limiter, batch download,
+properties/progress window, confirmation dialog, dark theme, multi-select,
+keyboard shortcuts (Ctrl+N, Ctrl+F, Ctrl+A, Delete), command line se link
+add, check for updates, proxy, shutdown when done.
+
+Abhi nahi hain: 87 languages, debrid, aria2 RPC, remote control server —
+ye chahiyein to bata dein, aglay version mein aa jayenge.
+
+## Code signing / certified
+
+Abhi installer **code-signed nahi** hai, is liye Windows pehli dafa
+"Windows protected your PC" dikha sakta hai — **More info → Run anyway**.
+Har release ke saath `SHA256SUMS.txt` aata hai taake koi bhi check kar sakay
+ke file asal wahi hai jo yahan publish hui. Free open-source code signing
+(SignPath Foundation) ke liye project ki public pehchan (stars/users) chahiye
+hoti hai; pehchan bante hi apply karenge.
+
 ## Licence
 
 [GPL-3.0](LICENSE) — Copyright (c) 2026 Muhammad Afzal.

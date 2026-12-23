@@ -45,6 +45,9 @@ jobs:
           Copy-Item -Recurse extension build\portable\extension
           Invoke-WebRequest https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe -OutFile build\portable\tools\yt-dlp.exe
           Compress-Archive -Path build\portable\* -DestinationPath build\bin\Afzalix-Download-Manager-Portable.zip
+          Get-FileHash build\bin\Afzalix.Download.Manager-amd64-installer.exe,build\bin\AfzalixDownloadManager.exe,build\bin\Afzalix-Download-Manager-Extension.zip,build\bin\Afzalix-Download-Manager-Portable.zip -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
+            Out-File -Encoding ascii build\bin\SHA256SUMS.txt
           Get-ChildItem build\bin | ForEach-Object { "$($_.Name)  $([math]::Round($_.Length/1MB,2)) MB" }
 
       - name: Publish release
@@ -55,6 +58,7 @@ jobs:
             build/bin/*-installer.exe
             build/bin/AfzalixDownloadManager.exe
             build/bin/Afzalix-Download-Manager-Portable.zip
+            build/bin/SHA256SUMS.txt
             build/bin/Afzalix-Download-Manager-Extension.zip
           generate_release_notes: true
 

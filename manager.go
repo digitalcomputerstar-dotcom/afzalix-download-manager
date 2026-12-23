@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -135,12 +136,15 @@ type addRequest struct {
 
 func (m *Manager) add(req addRequest) (*Download, error) {
 	req.URL = strings.TrimSpace(req.URL)
-	if req.URL == "" || (!strings.HasPrefix(req.URL, "http://") && !strings.HasPrefix(req.URL, "https://")) {
-		return nil, fmt.Errorf("sahi http/https link dein")
+	if req.URL == "" || (!strings.HasPrefix(req.URL, "http://") &&
+		!strings.HasPrefix(req.URL, "https://") && !strings.HasPrefix(req.URL, "magnet:")) {
+		return nil, fmt.Errorf("sahi http/https ya magnet link dein")
 	}
 	kind := req.Kind
 	if kind == "" {
 		switch {
+		case isTorrentURL(req.URL):
+			kind = "torrent"
 		case isHLSURL(req.URL):
 			kind = "hls"
 		case isDASHURL(req.URL):
@@ -187,6 +191,17 @@ func (m *Manager) add(req addRequest) (*Download, error) {
 		Status: "queued", Connections: conns, Created: time.Now(),
 	}
 	d.Category = categoryFor(name, kind)
+	if kind == "torrent" {
+		d.Category = "Torrents"
+		if u, err := url.Parse(req.URL); err == nil {
+			if dn := u.Query().Get("dn"); dn != "" && req.Filename == "" {
+				d.Filename = sanitizeFilename(dn)
+			}
+		}
+		if (name == "" || name == "download") && d.Filename == name {
+			d.Filename = "Torrent (peers se naam aa raha hai)"
+		}
+	}
 	if req.Category != "" {
 		d.Category = req.Category
 	}
@@ -305,6 +320,8 @@ func (m *Manager) start(d *Download) {
 				err = m.downloadHLS(ctx, d)
 			case "ytdlp":
 				err = m.downloadYtDlp(ctx, d)
+			case "torrent":
+				err = m.downloadTorrent(ctx, d)
 			default:
 				err = m.downloadFile(ctx, d)
 			}

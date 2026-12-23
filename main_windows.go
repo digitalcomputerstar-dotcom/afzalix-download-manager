@@ -6,6 +6,7 @@ import (
 	"context"
 	"embed"
 	"log"
+	"os"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -20,6 +21,19 @@ var assets embed.FS
 // Native Windows desktop window (own code, MIT licence).
 // The download engine and extension bridge run inside this same program.
 func main() {
+	// Command line par link diya ho to chalti copy ko bhej do (Mister ki tarah).
+	if urls := cliURLs(os.Args[1:]); len(urls) > 0 {
+		all := true
+		for _, u := range urls {
+			if !addViaBridge(u) {
+				all = false
+				pendingURLs = append(pendingURLs, u)
+			}
+		}
+		if all {
+			return
+		}
+	}
 	var appCtx context.Context
 	err := wails.Run(&options.App{
 		Title:            "Afzalix Download Manager",
@@ -32,6 +46,9 @@ func main() {
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId: "afzalix-download-manager",
 			OnSecondInstanceLaunch: func(secondInstanceData options.SecondInstanceData) {
+				for _, u := range cliURLs(secondInstanceData.Args) {
+					addViaBridge(u)
+				}
 				if appCtx != nil {
 					runtime.WindowUnminimise(appCtx)
 					runtime.Show(appCtx)
@@ -44,7 +61,12 @@ func main() {
 			if err != nil && err != errAlreadyRunning {
 				log.Println("bridge:", err)
 			}
-			_ = mgr
+			if mgr != nil {
+				for _, u := range pendingURLs {
+					_, _ = mgr.add(addRequest{URL: u})
+				}
+				pendingURLs = nil
+			}
 			// Extension se download aaye to window saamne aa jaye (IDM ki tarah).
 			onExtensionDownload = func() {
 				runtime.WindowUnminimise(ctx)

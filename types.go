@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const version = "1.1.0"
+const version = "1.2.0"
 const defaultPort = "17890"
 
 type Settings struct {
@@ -135,6 +135,8 @@ func categoryFor(name, kind string) string {
 		return "Documents"
 	case ".zip", ".rar", ".7z", ".tar", ".gz", ".iso":
 		return "Compressed"
+	case ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg":
+		return "Pictures"
 	case ".exe", ".msi", ".apk":
 		return "Programs"
 	}

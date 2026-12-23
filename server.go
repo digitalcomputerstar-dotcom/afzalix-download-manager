@@ -118,6 +118,7 @@ func (s *server) routes() http.Handler {
 		s.m.updateSettings(st)
 		writeJSON(w, 200, map[string]any{"ok": true})
 	}))
+	mux.HandleFunc("/api/update-check", s.guard(s.updateCheck))
 	mux.HandleFunc("/api/install-engine", s.guard(func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Minute)
 		defer cancel()
@@ -201,6 +202,44 @@ type probeOption struct {
 	FormatID string `json:"formatId,omitempty"`
 	URL      string `json:"url,omitempty"`
 	Size     int64  `json:"size,omitempty"`
+}
+
+func versionNewer(a, b string) bool {
+	pa, pb := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < 3; i++ {
+		var x, y int
+		if i < len(pa) {
+			fmt.Sscanf(pa[i], "%d", &x)
+		}
+		if i < len(pb) {
+			fmt.Sscanf(pb[i], "%d", &y)
+		}
+		if x != y {
+			return x > y
+		}
+	}
+	return false
+}
+
+func (s *server) updateCheck(w http.ResponseWriter, r *http.Request) {
+	req, _ := http.NewRequestWithContext(r.Context(), "GET",
+		"https://api.github.com/repos/digitalcomputerstar-dotcom/afzalix-download-manager/releases/latest", nil)
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		writeJSON(w, 200, map[string]any{"ok": false, "current": version})
+		return
+	}
+	defer resp.Body.Close()
+	var rel struct {
+		TagName string `json:"tag_name"`
+		HTMLURL string `json:"html_url"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&rel)
+	latest := strings.TrimPrefix(rel.TagName, "v")
+	writeJSON(w, 200, map[string]any{
+		"ok": true, "current": version, "latest": latest,
+		"updateAvailable": versionNewer(latest, version), "url": rel.HTMLURL,
+	})
 }
 
 func (s *server) handleProbe(w http.ResponseWriter, r *http.Request) {

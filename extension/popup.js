@@ -52,3 +52,9 @@ $("grab").onclick = () => {
   });
 };
 $("open").onclick = () => chrome.tabs.create({ url: "http://127.0.0.1:17890/" });
+
+$("grabImages").onclick = () => {
+  chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
+    if (tab) chrome.runtime.sendMessage({ type: "grab-images", tabId: tab.id }, () => window.close());
+  });
+};

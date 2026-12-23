@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -43,6 +45,41 @@ func startBridge() (*Manager, string, error) {
 }
 
 var bridgeManager *Manager
+
+// pendingURLs are links passed on the command line / second launch.
+var pendingURLs []string
+
+func cliURLs(args []string) []string {
+	var out []string
+	for _, a := range args {
+		if len(a) > 4 && (a[:4] == "http" || a[:7] == "magnet:") {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// addViaBridge sends a link to the already-running copy. True if done.
+func addViaBridge(url string) bool {
+	port := os.Getenv("ADM_PORT")
+	if port == "" {
+		port = defaultPort
+	}
+	body, _ := json.Marshal(map[string]any{"url": url})
+	req, err := http.NewRequest("POST", "http://127.0.0.1:"+port+"/api/add", bytes.NewReader(body))
+	if err != nil {
+		return false
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-ADM-Client", "cli")
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	return resp.StatusCode == 200
+}
 
 var errAlreadyRunning = fmt.Errorf("already running")
 

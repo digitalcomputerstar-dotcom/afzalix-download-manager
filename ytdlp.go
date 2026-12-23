@@ -1,7 +1,9 @@
 package main
 
 import (
+	"archive/zip"
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -53,6 +55,8 @@ func findFFmpeg() string { return findTool("ffmpeg") }
 
 // installYtDlp downloads the official yt-dlp release binary (free, open source).
 func installYtDlp(ctx context.Context) error {
+	// ffmpeg bhi saath: best quality video+audio merge aur HLS .mp4 ke liye.
+	_ = installFFmpeg(ctx)
 	if findYtDlp() != "" {
 		return nil
 	}
@@ -96,6 +100,56 @@ func installYtDlp(ctx context.Context) error {
 	}
 	_ = os.Chmod(tmp, 0o755)
 	return os.Rename(tmp, filepath.Join(dir, name))
+}
+
+// installFFmpeg downloads a free ffmpeg build (Windows: gyan.dev essentials).
+func installFFmpeg(ctx context.Context) error {
+	if findFFmpeg() != "" || runtime.GOOS != "windows" {
+		return nil
+	}
+	req, err := http.NewRequestWithContext(ctx, "GET",
+		"https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip", nil)
+	if err != nil {
+		return err
+	}
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("ffmpeg download fail: %s", resp.Status)
+	}
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return err
+	}
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(dataDir(), "tools")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	for _, f := range zr.File {
+		if strings.HasSuffix(f.Name, "bin/ffmpeg.exe") {
+			rc, err := f.Open()
+			if err != nil {
+				return err
+			}
+			out, err := os.Create(filepath.Join(dir, "ffmpeg.exe"))
+			if err != nil {
+				_ = rc.Close()
+				return err
+			}
+			_, err = io.Copy(out, rc)
+			_ = out.Close()
+			_ = rc.Close()
+			return err
+		}
+	}
+	return fmt.Errorf("ffmpeg zip mein nahi mila")
 }
 
 type ytFormat struct {
@@ -142,6 +196,17 @@ func probeYtDlp(ctx context.Context, rawURL string) (*ytInfo, error) {
 	return &info, nil
 }
 
+// ytProxyArgs passes the system proxy (if any) to yt-dlp, like the
+// rest of the app uses ProxyFromEnvironment.
+func ytProxyArgs() []string {
+	for _, k := range []string{"HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"} {
+		if v := os.Getenv(k); v != "" {
+			return []string{"--proxy", v}
+		}
+	}
+	return nil
+}
+
 var ytProgressRe = regexp.MustCompile(`\[download\]\s+([\d.]+)%\s+of\s+~?\s*([\d.]+)(KiB|MiB|GiB|B)`)
 var ytDestRe = regexp.MustCompile(`\[download\] Destination: (.+)`)
 var ytMergeRe = regexp.MustCompile(`\[Merger\] Merging formats into "(.+)"`)
@@ -174,6 +239,7 @@ func (m *Manager) downloadYtDlp(ctx context.Context, d *Download) error {
 	if ff := findFFmpeg(); ff != "" {
 		args = append(args, "--ffmpeg-location", ff)
 	}
+	args = append(args, ytProxyArgs()...)
 	args = append(args, d.URL)
 
 	cmd := exec.CommandContext(ctx, bin, args...)

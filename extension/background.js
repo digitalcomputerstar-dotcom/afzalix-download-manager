@@ -171,6 +171,31 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         notify("Afzalix Download Manager band hai", "Pehle app chalayein, phir dobara try karein.");
       }
       sendResponse({ ok: true });
+    } else if (msg.type === "grab-images") {
+      try {
+        const [res] = await chrome.scripting.executeScript({
+          target: { tabId: msg.tabId },
+          func: () => [...document.images]
+            .filter((i) => i.naturalWidth >= 200 && i.naturalHeight >= 200)
+            .map((i) => i.currentSrc || i.src),
+        });
+        const links = [...new Set((res?.result || []).filter((u) => /^https?:/i.test(u)))].slice(0, 100);
+        if (!links.length) {
+          notify("Afzalix Download Manager", "Is page par bari tasaveer nahi mileen.");
+        } else {
+          const tab = await chrome.tabs.get(msg.tabId).catch(() => null);
+          const r = await fetch(APP + "/api/add-batch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-ADM-Client": "extension" },
+            body: JSON.stringify({ urls: links, pageUrl: tab?.url || "", startNow: true }),
+          });
+          const j = await r.json().catch(() => ({}));
+          notify("Afzalix Download Manager", (j.added ?? links.length) + " tasaveer queue mein add ho gayeen 🖼");
+        }
+      } catch (e) {
+        notify("Afzalix Download Manager band hai", "Pehle app chalayein, phir dobara try karein.");
+      }
+      sendResponse({ ok: true });
     } else if (msg.type === "get-detected") {
       const map = detected.get(msg.tabId);
       sendResponse({ items: map ? [...map.values()] : [] });
