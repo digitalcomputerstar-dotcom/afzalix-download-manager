@@ -40,9 +40,33 @@ func main() {
 		},
 		OnStartup: func(ctx context.Context) {
 			appCtx = ctx
-			if _, _, err := startBridge(); err != nil && err != errAlreadyRunning {
+			mgr, _, err := startBridge()
+			if err != nil && err != errAlreadyRunning {
 				log.Println("bridge:", err)
 			}
+			_ = mgr
+			// Extension se download aaye to window saamne aa jaye (IDM ki tarah).
+			onExtensionDownload = func() {
+				runtime.WindowUnminimise(ctx)
+				runtime.Show(ctx)
+			}
+		},
+		OnBeforeClose: func(ctx context.Context) bool {
+			// Chalti downloads hon to pehle poochho (IDM ki tarah).
+			if bridgeManager != nil && bridgeManager.hasActive() {
+				choice, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
+					Type:          runtime.QuestionDialog,
+					Title:         "Afzalix Download Manager",
+					Message:       "Downloads chal rahi hain. Band karne se wo pause ho jayengi.\n\nBand kar dein?",
+					Buttons:       []string{"Band kar dein", "Nahi, chalne dein"},
+					DefaultButton: "Nahi, chalne dein",
+					CancelButton:  "Nahi, chalne dein",
+				})
+				if err == nil && choice != "Band kar dein" {
+					return true // close roko
+				}
+			}
+			return false
 		},
 		Windows: &windows.Options{
 			WebviewIsTransparent: false,

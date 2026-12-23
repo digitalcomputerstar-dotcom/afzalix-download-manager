@@ -33,6 +33,7 @@ func startBridge() (*Manager, string, error) {
 		return nil, port, err
 	}
 	m := newManager()
+	bridgeManager = m
 	s := &server{m: m}
 	go func() {
 		srv := &http.Server{Handler: s.routes()}
@@ -40,6 +41,8 @@ func startBridge() (*Manager, string, error) {
 	}()
 	return m, port, nil
 }
+
+var bridgeManager *Manager
 
 var errAlreadyRunning = fmt.Errorf("already running")
 

@@ -252,6 +252,10 @@
     <label style="display:flex;gap:8px;align-items:center;margin-top:14px">
       <input type="checkbox" id="setSound" style="width:auto"> Download complete honay par sound bajao</label>
     <label style="display:flex;gap:8px;align-items:center">
+      <input type="checkbox" id="setConfirm" style="width:auto"> Extension download par pehle confirmation dialog dikhao (IDM style)</label>
+    <label>Browser se catch karne wali file types (extension):</label>
+    <input type="text" id="setFileTypes" placeholder="mp4 webm mkv zip rar pdf exe mp3">
+    <label style="display:flex;gap:8px;align-items:center">
       <input type="checkbox" id="setShutdown" style="width:auto"> Saari downloads complete honay par computer band kar do (60 sec warning ke saath)</label>
   </div>
   <div class="dfoot">
@@ -315,6 +319,16 @@
   <div class="dfoot">
     <button class="btn" onclick="closeModal('propModal')">Cancel</button>
     <button class="btn primary" onclick="saveProperties()">OK</button>
+  </div>
+</div></div>
+
+<div class="modal" id="confirmModal"><div class="dlg">
+  <div class="dtitle">⬇ Download file info<button class="x" onclick="confirmCancel()">✕</button></div>
+  <div class="dbody" id="confirmBody"></div>
+  <div class="dfoot">
+    <button class="btn" onclick="confirmCancel()">Cancel</button>
+    <button class="btn" onclick="confirmLater()">Download Later</button>
+    <button class="btn primary" onclick="confirmStart()">Start Download</button>
   </div>
 </div></div>
 
@@ -396,7 +410,7 @@ function render(){
   $('sbFolder').textContent=(state.settings.queueStopped?
     (state.settings.scheduleAt?'🕐 Queue scheduled: '+new Date(state.settings.scheduleAt).toLocaleString():'⏸ Queue stopped')
     :'▶ Queue running')+' · '+(state.settings.folder||'');
-  checkCompletions();
+  checkCompletions();checkConfirm();
   if(progId&&$('progModal').classList.contains('open'))renderProgress();
 }
 function dbl(id){const d=state.downloads.find(x=>x.id===id);if(!d)return;
@@ -501,11 +515,13 @@ function openSettings(){const s=state.settings;$('setFolder').value=s.folder||''
   $('setConn').value=s.connections||16;$('setMax').value=s.maxConcurrent||3;
   $('setSpeed').value=s.speedLimitKB||0;$('setProxy').value=s.proxy||'';
   $('setSound').checked=!s.disableSound;$('setShutdown').checked=!!s.shutdownWhenDone;
+  $('setConfirm').checked=!s.disableConfirm;$('setFileTypes').value=s.fileTypes||'';
   $('setModal').classList.add('open')}
 async function saveSettings(){try{await api('/api/settings',{folder:$('setFolder').value,
   connections:+$('setConn').value,maxConcurrent:+$('setMax').value,speedLimitKB:+$('setSpeed').value,
   proxy:$('setProxy').value.trim(),disableSound:!$('setSound').checked,
-  shutdownWhenDone:$('setShutdown').checked});
+  shutdownWhenDone:$('setShutdown').checked,disableConfirm:!$('setConfirm').checked,
+  fileTypes:$('setFileTypes').value.trim()});
   closeModal('setModal');toast('Options save ho gayi');refresh()}catch(e){toast(e.message)}}
 async function installEngine(){toast('Video Engine install ho raha hai…');
   try{await api('/api/install-engine',{});toast('Video Engine install ho gaya 🎬');refresh()}
@@ -599,6 +615,34 @@ async function saveProperties(){try{await api('/api/update',{id:selId,
   filename:$('propName').value,connections:+$('propConn').value,
   category:$('propCat').value,description:$('propDesc').value});
   closeModal('propModal');toast('Properties save ho gayi');refresh()}catch(e){toast(e.message)}}
+let confirmId=null;
+function checkConfirm(){
+  const d=state.downloads.find(x=>x.confirmPending);
+  if(!d){if(confirmId){confirmId=null;$('confirmModal').classList.remove('open')}return}
+  if(confirmId===d.id)return;
+  confirmId=d.id;
+  $('confirmBody').innerHTML=`
+    <div class="kv">
+      <b>URL</b><span style="word-break:break-all">${esc(d.url)}</span>
+      <b>Category</b><span>${esc(d.category)}</span>
+      <b>Save to</b><span style="word-break:break-all">${esc(d.folder+'\\'+d.category)}</span>
+    </div>
+    <label>File name:</label><input type="text" id="confirmName" value="${esc(d.filename)}">`;
+  $('confirmModal').classList.add('open');
+}
+async function confirmStart(){
+  const name=$('confirmName')?$('confirmName').value:'';
+  if(name)await api('/api/update',{id:confirmId,filename:name,connections:0,category:'',description:''}).catch(()=>{});
+  await act(confirmId,'confirmStart');confirmId=null;$('confirmModal').classList.remove('open')}
+async function confirmLater(){ // queue mein rahe, dialog band
+  await api('/api/update',{id:confirmId,filename:'',connections:0,category:'',description:''}).catch(()=>{});
+  // confirmPending khatam karke paused rakho: confirmStart ke baghair status paused hai,
+  // is liye sirf dialog band karna hai aur pending flag server par rehne dena hai taake
+  // dobara na khule — is ke liye ek dafa confirmStart phir pause:
+  const id=confirmId;confirmId=null;$('confirmModal').classList.remove('open');
+  await act(id,'confirmStart');await act(id,'pause')}
+async function confirmCancel(){const id=confirmId;confirmId=null;
+  $('confirmModal').classList.remove('open');if(id)await act(id,'delete')}
 refresh();setInterval(refresh,1000);
 </script>
 </body>

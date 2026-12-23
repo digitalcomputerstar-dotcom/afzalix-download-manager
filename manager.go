@@ -13,6 +13,9 @@ import (
 	"time"
 )
 
+// onExtensionDownload is set by the Windows window to come to front.
+var onExtensionDownload func()
+
 type persistedState struct {
 	Settings  Settings    `json:"settings"`
 	Downloads []*Download `json:"downloads"`
@@ -127,6 +130,7 @@ type addRequest struct {
 	Password    string `json:"password"`
 	Description string `json:"description"`
 	Category    string `json:"category"`
+	Source      string `json:"source"`
 }
 
 func (m *Manager) add(req addRequest) (*Download, error) {
@@ -193,11 +197,30 @@ func (m *Manager) add(req addRequest) (*Download, error) {
 	m.downloads = append([]*Download{d}, m.downloads...)
 	m.byID[d.ID] = d
 	m.mu.Unlock()
+	// IDM-style confirmation dialog for single extension downloads.
+	m.mu.Lock()
+	confirm := req.Source == "extension" && !m.settings.DisableConfirm
+	m.mu.Unlock()
+	if confirm {
+		d.mu.Lock()
+		d.ConfirmPending = true
+		d.Status = "paused"
+		d.mu.Unlock()
+	}
 	m.save()
-	if req.StartNow == nil || *req.StartNow {
+	if onExtensionDownload != nil && req.Source == "extension" {
+		onExtensionDownload()
+	}
+	if !confirm && (req.StartNow == nil || *req.StartNow) {
 		m.pump()
 	}
 	return d.snapshot(), nil
+}
+
+func (m *Manager) hasActive() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.activeCountLocked() > 0
 }
 
 func (m *Manager) activeCount() int {
@@ -276,13 +299,26 @@ func (m *Manager) start(d *Download) {
 	m.save()
 	go func() {
 		var err error
-		switch d.Kind {
-		case "hls":
-			err = m.downloadHLS(ctx, d)
-		case "ytdlp":
-			err = m.downloadYtDlp(ctx, d)
-		default:
-			err = m.downloadFile(ctx, d)
+		for attempt := 0; attempt < 4; attempt++ {
+			switch d.Kind {
+			case "hls":
+				err = m.downloadHLS(ctx, d)
+			case "ytdlp":
+				err = m.downloadYtDlp(ctx, d)
+			default:
+				err = m.downloadFile(ctx, d)
+			}
+			if err == nil || ctx.Err() != nil {
+				break
+			}
+			// Auto-retry network failures (IDM ki tarah), resume se aage badhta hai.
+			select {
+			case <-ctx.Done():
+			case <-time.After(time.Duration(attempt+1) * 5 * time.Second):
+			}
+			if ctx.Err() != nil {
+				break
+			}
 		}
 		d.mu.Lock()
 		paused := d.Status == "paused"
@@ -440,6 +476,14 @@ func (m *Manager) action(id, act string, deleteFile bool) error {
 		d.Error = ""
 		d.mu.Unlock()
 		m.pump()
+	case "confirmStart":
+		d.mu.Lock()
+		d.ConfirmPending = false
+		d.Status = "queued"
+		d.mu.Unlock()
+		m.save()
+		m.pump()
+		return nil
 	case "finalize": // HLS live capture: stop and save what we have
 		d.mu.Lock()
 		d.finalize = true
@@ -513,6 +557,8 @@ func (m *Manager) updateSettings(s Settings) {
 	m.settings.Proxy = s.Proxy
 	m.settings.DisableSound = s.DisableSound
 	m.settings.ShutdownDone = s.ShutdownDone
+	m.settings.DisableConfirm = s.DisableConfirm
+	m.settings.FileTypes = s.FileTypes
 	currentProxy.Store(s.Proxy)
 	folder := m.settings.Folder
 	m.mu.Unlock()

@@ -9,19 +9,21 @@ import (
 	"time"
 )
 
-const version = "1.0.0"
+const version = "1.1.0"
 const defaultPort = "17890"
 
 type Settings struct {
-	Folder        string `json:"folder"`
-	Connections   int    `json:"connections"`
-	MaxConcurrent int    `json:"maxConcurrent"`
-	SpeedLimitKB  int64  `json:"speedLimitKB"` // 0 = unlimited
-	QueueStopped  bool   `json:"queueStopped"`
-	ScheduleAt    string `json:"scheduleAt,omitempty"` // RFC3339, queue starts then
-	Proxy         string `json:"proxy,omitempty"`
-	DisableSound  bool   `json:"disableSound"`
-	ShutdownDone  bool   `json:"shutdownWhenDone"`
+	Folder         string `json:"folder"`
+	Connections    int    `json:"connections"`
+	MaxConcurrent  int    `json:"maxConcurrent"`
+	SpeedLimitKB   int64  `json:"speedLimitKB"` // 0 = unlimited
+	QueueStopped   bool   `json:"queueStopped"`
+	ScheduleAt     string `json:"scheduleAt,omitempty"` // RFC3339, queue starts then
+	Proxy          string `json:"proxy,omitempty"`
+	DisableSound   bool   `json:"disableSound"`
+	ShutdownDone   bool   `json:"shutdownWhenDone"`
+	DisableConfirm bool   `json:"disableConfirm"`
+	FileTypes      string `json:"fileTypes,omitempty"`
 }
 
 type Segment struct {
@@ -31,29 +33,30 @@ type Segment struct {
 }
 
 type Download struct {
-	ID          string    `json:"id"`
-	URL         string    `json:"url"`
-	PageURL     string    `json:"pageUrl,omitempty"`
-	Referer     string    `json:"referer,omitempty"`
-	Cookie      string    `json:"-"`
-	UserAgent   string    `json:"-"`
-	AuthHeader  string    `json:"-"`
-	Description string    `json:"description,omitempty"`
-	ResumeOK    bool      `json:"resumeOk"`
-	Filename    string    `json:"filename"`
-	Folder      string    `json:"folder"`
-	Category    string    `json:"category"`
-	Kind        string    `json:"kind"` // file | hls | ytdlp
-	FormatID    string    `json:"formatId,omitempty"`
-	Status      string    `json:"status"` // queued|downloading|paused|completed|error
-	Total       int64     `json:"total"`
-	Done        int64     `json:"done"`
-	Speed       int64     `json:"speed"`
-	Connections int       `json:"connections"`
-	Error       string    `json:"error,omitempty"`
-	Created     time.Time `json:"created"`
-	Segments    []Segment `json:"segments,omitempty"`
-	FinalPath   string    `json:"finalPath,omitempty"`
+	ID             string    `json:"id"`
+	URL            string    `json:"url"`
+	PageURL        string    `json:"pageUrl,omitempty"`
+	Referer        string    `json:"referer,omitempty"`
+	Cookie         string    `json:"-"`
+	UserAgent      string    `json:"-"`
+	AuthHeader     string    `json:"-"`
+	Description    string    `json:"description,omitempty"`
+	ResumeOK       bool      `json:"resumeOk"`
+	ConfirmPending bool      `json:"confirmPending,omitempty"`
+	Filename       string    `json:"filename"`
+	Folder         string    `json:"folder"`
+	Category       string    `json:"category"`
+	Kind           string    `json:"kind"` // file | hls | ytdlp
+	FormatID       string    `json:"formatId,omitempty"`
+	Status         string    `json:"status"` // queued|downloading|paused|completed|error
+	Total          int64     `json:"total"`
+	Done           int64     `json:"done"`
+	Speed          int64     `json:"speed"`
+	Connections    int       `json:"connections"`
+	Error          string    `json:"error,omitempty"`
+	Created        time.Time `json:"created"`
+	Segments       []Segment `json:"segments,omitempty"`
+	FinalPath      string    `json:"finalPath,omitempty"`
 
 	mu       sync.Mutex
 	cancel   context.CancelFunc
@@ -70,7 +73,7 @@ func (d *Download) snapshot() *Download {
 		Kind: d.Kind, FormatID: d.FormatID, Status: d.Status,
 		Total: d.Total, Done: d.Done, Speed: d.Speed,
 		Connections: d.Connections, Error: d.Error, Created: d.Created,
-		FinalPath: d.FinalPath, Description: d.Description, ResumeOK: d.ResumeOK,
+		FinalPath: d.FinalPath, Description: d.Description, ResumeOK: d.ResumeOK, ConfirmPending: d.ConfirmPending,
 	}
 	if d.Segments != nil {
 		c.Segments = append([]Segment(nil), d.Segments...)

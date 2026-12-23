@@ -33,13 +33,18 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH += ";$env:USERPROFILE\go\bin;C:\Program Files (x86)\NSIS"
-          wails build -platform windows/amd64 -nsis -trimpath
+          wails build -platform windows/amd64 -nsis -trimpath -webview2 download
           Get-ChildItem build\bin
 
-      - name: Package extension
+      - name: Package extension + portable (yt-dlp saath)
         shell: pwsh
         run: |
           Compress-Archive -Path extension\* -DestinationPath build\bin\Afzalix-Download-Manager-Extension.zip
+          New-Item -ItemType Directory -Force build\portable\tools | Out-Null
+          Copy-Item build\bin\AfzalixDownloadManager.exe build\portable\
+          Copy-Item -Recurse extension build\portable\extension
+          Invoke-WebRequest https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe -OutFile build\portable\tools\yt-dlp.exe
+          Compress-Archive -Path build\portable\* -DestinationPath build\bin\Afzalix-Download-Manager-Portable.zip
           Get-ChildItem build\bin | ForEach-Object { "$($_.Name)  $([math]::Round($_.Length/1MB,2)) MB" }
 
       - name: Publish release
@@ -49,6 +54,7 @@ jobs:
           files: |
             build/bin/*-installer.exe
             build/bin/AfzalixDownloadManager.exe
+            build/bin/Afzalix-Download-Manager-Portable.zip
             build/bin/Afzalix-Download-Manager-Extension.zip
           generate_release_notes: true
 

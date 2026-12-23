@@ -71,10 +71,10 @@ async function cookieHeader(url) {
   }
 }
 
-async function sendToApp({ url, pageUrl = "", title = "", kind = "" }) {
+async function sendToApp({ url, pageUrl = "", title = "", kind = "", formatId = "" }) {
   const cookie = await cookieHeader(url);
   const filename = title ? title.replace(/[<>:"/\\|?*]/g, "_").slice(0, 120) : "";
-  let admKind = "";
+  let admKind = kind;
   if (/\.m3u8(\?|#|$)/i.test(url)) admKind = "hls";
   else if (/\.mpd(\?|#|$)/i.test(url)) admKind = "ytdlp";
   else if (VIDEO_EXT.test(url) || FILE_EXT.test(url)) admKind = "file";
@@ -89,6 +89,8 @@ async function sendToApp({ url, pageUrl = "", title = "", kind = "" }) {
       userAgent: navigator.userAgent,
       filename: admKind === "hls" && filename ? filename + ".ts" : "",
       kind: admKind,
+      formatId,
+      source: "extension",
     }),
   });
   if (!res.ok) throw new Error("app error " + res.status);
@@ -172,8 +174,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     } else if (msg.type === "get-detected") {
       const map = detected.get(msg.tabId);
       sendResponse({ items: map ? [...map.values()] : [] });
+    } else if (msg.type === "probe-url") {
+      try {
+        const r = await fetch(APP + "/api/probe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-ADM-Client": "extension" },
+          body: JSON.stringify({ url: msg.url, pageUrl: msg.pageUrl || "" }),
+        });
+        sendResponse(await r.json().catch(() => ({ options: [] })));
+      } catch {
+        sendResponse({ options: [] });
+      }
     } else if (msg.type === "download-url") {
-      await downloadWithApp({ url: msg.url, pageUrl: msg.pageUrl || "", title: msg.title || "" });
+      await downloadWithApp({ url: msg.url, pageUrl: msg.pageUrl || "", title: msg.title || "",
+        kind: msg.kind || "", formatId: msg.formatId || "" });
       sendResponse({ ok: true });
     } else if (msg.type === "ping") {
       try {
@@ -234,6 +248,9 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 
 // Catch browser downloads and hand them to the app (toggle in popup, default ON)
 chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+  let suggested = false;
+  const safeSuggest = () => { if (!suggested) { suggested = true; suggest(); } };
+  setTimeout(safeSuggest, 4000); // app slow ho to browser download atke nahi
   chrome.storage.local.get({ intercept: true }, async ({ intercept }) => {
     const url = item.finalUrl || item.url;
     if (
@@ -251,7 +268,7 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
         // App band hai: browser ko khud download karne dein.
       }
     }
-    suggest();
+    safeSuggest();
   });
   return true;
 });

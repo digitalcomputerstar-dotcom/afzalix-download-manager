@@ -1,9 +1,9 @@
 # Afzalix Download Manager
 
-Free, open-source (MIT) IDM-style video + file download manager for Windows,
-with a browser extension. Apna code, apna software — kisi ki copy nahi.
+Free, open-source (GPL-3.0) IDM-style video + file download manager for Windows,
+with a browser extension. IDM-style kaam, apni pehchan ke saath.
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)
 
 ## Features
 
@@ -55,4 +55,6 @@ wails build -platform windows/amd64 -nsis
 
 ## Licence
 
-[MIT](LICENSE) — Copyright (c) 2026 Muhammad Afzal. Free hai: use karo, badlo, baanto.
+[GPL-3.0](LICENSE) — Copyright (c) 2026 Muhammad Afzal.
+Kuch hisse (icon, extension ke tareeqay) Afzal Download Manager /
+[Mister Download Manager](https://github.com/anefzaoui/misterdownloadmanager) (GPL-3.0) se liye/adapt kiye gaye hain, un ka credit yahin mehfooz hai.

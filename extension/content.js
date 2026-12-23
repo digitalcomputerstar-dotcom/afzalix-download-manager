@@ -33,8 +33,8 @@
     currentVideo = video;
     clearTimeout(hideTimer);
     place();
-    // IDM ki tarah kuch dair baad khud chhup jata hai, hover par wapas aata hai
-    hideTimer = setTimeout(() => (btn.style.display = "none"), 6000);
+    // Button video ke saath rehta hai (IDM panel ki tarah), gayab nahi hota
+    clearTimeout(hideTimer);
   }
 
   function hook(video) {
@@ -53,9 +53,10 @@
   addEventListener("scroll", place, true);
   addEventListener("resize", place);
   btn.addEventListener("mouseenter", () => clearTimeout(hideTimer));
-  btn.addEventListener("mouseleave", () => {
-    hideTimer = setTimeout(() => (btn.style.display = "none"), 2500);
-  });
+  setInterval(() => {
+    if (currentVideo && document.contains(currentVideo)) place();
+    else scan();
+  }, 1200);
 
   // Quality menu (IDM style): click par detected streams/videos ki list
   const menu = document.createElement("div");
@@ -129,8 +130,27 @@
           )
         );
       }
-      menu.appendChild(
-        menuItem("🎬 Video Engine se page download", location.href, location.href)
+      chrome.runtime.sendMessage(
+        { type: "probe-url", url: location.href, pageUrl: location.href },
+        (pr) => {
+          const opts = (pr && pr.options) || [];
+          for (const o of opts.slice(0, 8)) {
+            const d = menuItem("🎬 " + o.label, pr.title || location.href, location.href);
+            d.onclick = () => {
+              menu.style.display = "none";
+              btn.textContent = "⏳ Bhej raha hai…";
+              chrome.runtime.sendMessage(
+                { type: "download-url", url: location.href, pageUrl: location.href,
+                  title: document.title, kind: o.kind, formatId: o.formatId },
+                () => { btn.textContent = "✅ Download start ho gaya";
+                  setTimeout(() => (btn.textContent = "⬇ Download this video"), 2200); }
+              );
+            };
+            menu.appendChild(d);
+          }
+          const r3 = btn.getBoundingClientRect();
+          menu.style.top = Math.min(r3.bottom + 6, innerHeight - menu.offsetHeight - 10) + "px";
+        }
       );
       const r2 = btn.getBoundingClientRect();
       menu.style.display = "block";
