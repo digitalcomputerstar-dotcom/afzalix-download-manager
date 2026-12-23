@@ -39,6 +39,7 @@ jobs:
       - name: Package extension + portable (yt-dlp saath)
         shell: pwsh
         run: |
+          Get-ChildItem build\bin\*-installer.exe | Rename-Item -NewName "Afzalix.Download.Manager-amd64-installer.exe"
           Compress-Archive -Path extension\* -DestinationPath build\bin\Afzalix-Download-Manager-Extension.zip
           New-Item -ItemType Directory -Force build\portable\tools | Out-Null
           Copy-Item build\bin\AfzalixDownloadManager.exe build\portable\
