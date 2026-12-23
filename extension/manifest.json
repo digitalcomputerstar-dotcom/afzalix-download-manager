@@ -1,0 +1,49 @@
+{
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    },
+    "default_popup": "popup.html",
+    "default_title": "Afzalix Download Manager"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "all_frames": true,
+      "js": [
+        "content.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "description": "IDM-style video download button. Videos aur files Afzalix Download Manager app mein fast segmented download hoti hain.",
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "name": "Afzalix Download Manager",
+  "permissions": [
+    "storage",
+    "tabs",
+    "webRequest",
+    "downloads",
+    "contextMenus",
+    "cookies",
+    "notifications",
+    "scripting"
+  ],
+  "version": "1.0.0"
+}

@@ -1,0 +1,60 @@
+name: Release
+
+# Tag vX.Y.Z push karne par Windows installer + portable + extension
+# GitHub Release par publish ho jata hai.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Tests
+        run: go test ./... -count=1
+
+      - name: Install Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
+
+      - name: Build installer + portable
+        shell: pwsh
+        run: |
+          $env:PATH += ";$env:USERPROFILE\go\bin;C:\Program Files (x86)\NSIS"
+          wails build -platform windows/amd64 -nsis -trimpath
+          Get-ChildItem build\bin
+
+      - name: Package extension
+        shell: pwsh
+        run: |
+          Compress-Archive -Path extension\* -DestinationPath build\bin\Afzalix-Download-Manager-Extension.zip
+          Get-ChildItem build\bin | ForEach-Object { "$($_.Name)  $([math]::Round($_.Length/1MB,2)) MB" }
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/bin/*-installer.exe
+            build/bin/AfzalixDownloadManager.exe
+            build/bin/Afzalix-Download-Manager-Extension.zip
+          generate_release_notes: true
+
+      - name: Upload artifacts (manual run)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: afzalix-download-manager-windows
+          path: build/bin/

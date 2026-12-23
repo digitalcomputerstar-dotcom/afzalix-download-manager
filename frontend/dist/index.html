@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afzalix Download Manager</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:13px;color:#1a1a1a;
+       background:#eef2f8;display:flex;flex-direction:column;overflow:hidden}
+  /* ---------- title bar ---------- */
+  .titlebar{display:flex;align-items:center;gap:9px;padding:7px 12px;color:#fff;
+    background:linear-gradient(180deg,#2b6cb0,#1a4f82);border-bottom:1px solid #123a61}
+  .titlebar .logo{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,#38bdf8,#0ea5b7);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+  .titlebar b{font-size:14px;letter-spacing:.02em}
+  .titlebar .ver{opacity:.85;font-size:11.5px}
+  .titlebar .sp{flex:1}
+  .titlebar .eng{font-size:11.5px;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:99px}
+  /* ---------- menu bar ---------- */
+  .menubar{display:flex;gap:2px;padding:3px 8px;background:linear-gradient(180deg,#ffffff,#e7edf6);
+    border-bottom:1px solid #c3cfe0;position:relative;z-index:30}
+  .menu{position:relative}
+  .menu>button{background:none;border:1px solid transparent;padding:4px 12px;font:inherit;cursor:pointer;border-radius:4px}
+  .menu>button:hover,.menu.open>button{background:#dcebfb;border-color:#99c2e8}
+  .dropdown{display:none;position:absolute;top:100%;left:0;min-width:230px;background:#fff;
+    border:1px solid #a8b8cc;box-shadow:3px 4px 12px rgba(0,0,0,.22);padding:4px;z-index:40}
+  .menu.open .dropdown{display:block}
+  .dropdown button{display:flex;width:100%;gap:9px;align-items:center;background:none;border:none;
+    padding:6px 10px;font:inherit;text-align:left;cursor:pointer;border-radius:3px}
+  .dropdown button:hover{background:#dcebfb}
+  .dropdown hr{border:none;border-top:1px solid #e2e8f2;margin:4px 6px}
+  /* ---------- toolbar ---------- */
+  .toolbar{display:flex;align-items:stretch;gap:2px;padding:6px 10px;
+    background:linear-gradient(180deg,#fdfefe,#dde7f3);border-bottom:1px solid #b9c8dc}
+  .tbtn{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:66px;padding:5px 6px;
+    background:none;border:1px solid transparent;border-radius:6px;cursor:pointer;font:inherit;font-size:11.5px;color:#16324f}
+  .tbtn:hover{background:#eaf3fd;border-color:#99c2e8}
+  .tbtn:disabled{opacity:.4;cursor:default;background:none;border-color:transparent}
+  .tbtn .ic{font-size:21px;line-height:1.1;height:24px}
+  .tsep{width:1px;background:#b9c8dc;margin:4px 7px}
+  .toolbar .sp{flex:1}
+  .search{align-self:center;display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #a8b8cc;
+    border-radius:5px;padding:5px 9px}
+  .search input{border:none;outline:none;font:inherit;width:170px}
+  /* ---------- main split ---------- */
+  .split{flex:1;display:flex;min-height:0}
+  aside{width:216px;background:#f7f9fc;border-right:1px solid #c3cfe0;padding:9px 6px;overflow:auto}
+  aside h4{margin:9px 8px 5px;font-size:11px;letter-spacing:.09em;color:#5a6d85}
+  .tree{list-style:none;margin:0;padding:0}
+  .tree li{display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:4px;cursor:pointer;white-space:nowrap}
+  .tree li:hover{background:#e6f0fb}
+  .tree li.active{background:linear-gradient(180deg,#cfe6fc,#aed4f7);outline:1px solid #7fb2e5}
+  .tree .n{margin-left:auto;color:#5a6d85;font-size:11.5px;background:#e8eef7;border-radius:99px;padding:0 7px}
+  .tree .sub{padding-left:28px}
+  main{flex:1;display:flex;flex-direction:column;min-width:0;background:#fff}
+  .tablewrap{flex:1;overflow:auto}
+  table{width:100%;border-collapse:collapse;min-width:860px}
+  thead th{position:sticky;top:0;text-align:left;font-weight:600;font-size:12px;color:#24405e;
+    background:linear-gradient(180deg,#ffffff,#e3ebf6);border-bottom:1px solid #b9c8dc;
+    border-right:1px solid #d7e1ee;padding:7px 10px;white-space:nowrap}
+  tbody td{padding:6px 10px;border-bottom:1px solid #edf1f7;vertical-align:middle;white-space:nowrap}
+  tbody tr{cursor:default}
+  tbody tr:hover{background:#f2f8ff}
+  tbody tr.sel{background:#cce4fb !important;outline:1px solid #7fb2e5;outline-offset:-1px}
+  .fname{display:flex;align-items:center;gap:8px;font-weight:600;max-width:380px}
+  .fname span{overflow:hidden;text-overflow:ellipsis}
+  .fic{font-size:17px}
+  .pbar{height:9px;background:#e3e9f2;border:1px solid #b9c8dc;border-radius:2px;overflow:hidden;width:150px;margin-top:3px}
+  .pbar i{display:block;height:100%;background:linear-gradient(180deg,#5cb85c,#2e8b2e)}
+  .pbar.blue i{background:linear-gradient(180deg,#4da3e8,#1a6fc4)}
+  .muted{color:#5a6d85;font-size:11.5px}
+  .st-completed{color:#1e7a1e;font-weight:600}.st-downloading{color:#1a6fc4;font-weight:600}
+  .st-paused{color:#b26a00}.st-error{color:#c0392b}.st-queued{color:#5a6d85}
+  .empty{text-align:center;color:#5a6d85;padding:70px 20px;line-height:1.7}
+  .empty .big{font-size:44px}
+  /* ---------- status bar ---------- */
+  .statusbar{display:flex;gap:18px;padding:5px 12px;font-size:11.5px;color:#24405e;
+    background:linear-gradient(180deg,#f4f8fc,#dbe6f3);border-top:1px solid #b9c8dc}
+  .statusbar .sp{flex:1}
+  /* ---------- dialogs ---------- */
+  .modal{position:fixed;inset:0;background:rgba(30,45,70,.45);display:none;align-items:center;justify-content:center;z-index:50}
+  .modal.open{display:flex}
+  .dlg{background:#f0f3f8;border:1px solid #7d93b2;border-radius:8px 8px 6px 6px;width:min(580px,94vw);
+    max-height:90vh;overflow:auto;box-shadow:0 14px 44px rgba(0,0,0,.4)}
+  .dlg .dtitle{display:flex;align-items:center;gap:8px;padding:8px 12px;color:#fff;font-weight:600;
+    background:linear-gradient(180deg,#2b6cb0,#1a4f82);border-radius:7px 7px 0 0}
+  .dlg .dtitle .x{margin-left:auto;background:rgba(255,255,255,.18);border:none;color:#fff;width:26px;height:22px;
+    border-radius:4px;cursor:pointer;font-size:13px}
+  .dlg .dbody{padding:16px 18px}
+  .dlg label{display:block;margin:10px 0 4px;color:#24405e;font-size:12.5px}
+  .dlg input[type=text],.dlg input[type=number]{width:100%;padding:7px 9px;border:1px solid #a8b8cc;
+    border-radius:4px;font:inherit;background:#fff}
+  .dlg .dfoot{display:flex;gap:9px;justify-content:flex-end;padding:12px 18px;border-top:1px solid #d7e1ee;background:#e8eef6}
+  .btn{padding:7px 18px;border:1px solid #8aa3bf;border-radius:5px;cursor:pointer;font:inherit;
+    background:linear-gradient(180deg,#ffffff,#dfe9f5)}
+  .btn:hover{border-color:#1a6fc4;background:linear-gradient(180deg,#f4faff,#cfe6fc)}
+  .btn.primary{color:#fff;border-color:#14548f;background:linear-gradient(180deg,#3d8fd1,#1a6fc4);font-weight:600}
+  .btn:disabled{opacity:.45;cursor:default}
+  .opt{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #c3cfe0;
+    border-radius:5px;padding:9px 12px;margin:7px 0;cursor:pointer}
+  .opt:hover{border-color:#1a6fc4}.opt.sel{border-color:#1a6fc4;background:#e3f0fd;outline:1px solid #7fb2e5}
+  .err{color:#c0392b}
+  /* progress dialog segments (IDM style) */
+  .segwrap{display:flex;gap:3px;margin:8px 0}
+  .seg{flex:1;height:16px;background:#dde5ef;border:1px solid #a8b8cc;position:relative;overflow:hidden;border-radius:2px}
+  .seg i{position:absolute;inset:0;right:auto;background:linear-gradient(180deg,#5cb85c,#2e8b2e)}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:5px 12px;margin:12px 0}
+  .kv b{color:#24405e;font-weight:600}
+  /* context menu */
+  #ctx{position:fixed;display:none;background:#fff;border:1px solid #a8b8cc;box-shadow:3px 4px 12px rgba(0,0,0,.25);
+    padding:4px;z-index:60;min-width:210px}
+  #ctx button{display:flex;width:100%;gap:9px;background:none;border:none;padding:6px 10px;font:inherit;
+    text-align:left;cursor:pointer;border-radius:3px}
+  #ctx button:hover{background:#dcebfb}
+  #toast{position:fixed;bottom:38px;left:50%;transform:translateX(-50%);background:#173a5e;color:#fff;
+    padding:10px 18px;border-radius:6px;display:none;z-index:70;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  @media(max-width:820px){aside{display:none}.search input{width:90px}}
+</style>
+</head>
+<body>
+
+<div class="titlebar">
+  <div class="logo">⬇</div><b>Afzalix Download Manager</b><span class="ver" id="ver"></span>
+  <div class="sp"></div><span class="eng" id="engStatus">Video Engine: check…</span>
+</div>
+
+<nav class="menubar" id="menubar">
+  <div class="menu"><button>Tasks</button><div class="dropdown">
+    <button onclick="openAdd()">➕ Add new download…</button>
+    <button onclick="openBatch()">🧺 Add batch download…</button>
+    <button onclick="openScheduler()">🕐 Scheduler…</button>
+    <hr><button onclick="exportList()">📤 Export download list</button>
+    <button onclick="document.getElementById('importFile').click()">📥 Import download list…</button>
+    <button onclick="bulk('resume')">▶ Resume all</button>
+    <button onclick="bulk('pause')">⏸ Stop all</button>
+    <hr><button onclick="shutdownApp()">⏻ Exit</button>
+  </div></div>
+  <div class="menu"><button>File</button><div class="dropdown">
+    <button onclick="openFolderSel()">📂 Open folder</button>
+    <button onclick="deleteSel()">🗑 Delete selected</button>
+    <button onclick="deleteCompleted()">🧹 Delete completed from list</button>
+  </div></div>
+  <div class="menu"><button>Downloads</button><div class="dropdown">
+    <button onclick="actSel('resume')">▶ Resume</button>
+    <button onclick="actSel('pause')">⏸ Stop</button>
+    <button onclick="progressSel()">📊 Progress window</button>
+    <button onclick="propertiesSel()">ℹ Properties…</button>
+    <hr><button onclick="queueAct('startQueue')">▶ Start queue</button>
+    <button onclick="queueAct('stopQueue')">⏸ Stop queue</button>
+    <hr><button onclick="installEngine()">🎬 Install Video Engine (free)</button>
+  </div></div>
+  <div class="menu"><button>View</button><div class="dropdown">
+    <button onclick="refresh()">🔄 Refresh</button>
+    <button onclick="cat='All';render()">🗂 Show all downloads</button>
+  </div></div>
+  <div class="menu"><button>Help</button><div class="dropdown">
+    <button onclick="showHelp()">❓ Extension kaisay lagayein</button>
+    <button onclick="showAbout()">ℹ About Afzalix Download Manager</button>
+  </div></div>
+</nav>
+
+<div class="toolbar">
+  <button class="tbtn" onclick="openAdd()"><span class="ic">➕</span>Add URL</button>
+  <div class="tsep"></div>
+  <button class="tbtn" id="tbResume" onclick="actSel('resume')"><span class="ic">▶️</span>Resume</button>
+  <button class="tbtn" onclick="bulk('resume')"><span class="ic">⏩</span>Resume All</button>
+  <button class="tbtn" id="tbStop" onclick="actSel('pause')"><span class="ic">⏸️</span>Stop</button>
+  <button class="tbtn" onclick="bulk('pause')"><span class="ic">⏹️</span>Stop All</button>
+  <div class="tsep"></div>
+  <button class="tbtn" id="tbDelete" onclick="deleteSel()"><span class="ic">🗑️</span>Delete</button>
+  <button class="tbtn" onclick="queueAct('startQueue')"><span class="ic">▶️</span>Start Queue</button>
+  <button class="tbtn" onclick="queueAct('stopQueue')"><span class="ic">⏸️</span>Stop Queue</button>
+  <button class="tbtn" onclick="openScheduler()"><span class="ic">🕐</span>Scheduler</button>
+  <button class="tbtn" onclick="openBatch()"><span class="ic">🧺</span>Batch</button>
+  <button class="tbtn" onclick="openSettings()"><span class="ic">⚙️</span>Options</button>
+  <button class="tbtn" id="tbEngine" onclick="installEngine()"><span class="ic">🎬</span>Video Engine</button>
+  <div class="sp"></div>
+  <div class="search">🔍<input id="q" placeholder="Search downloads" oninput="render()"></div>
+</div>
+
+<div class="split">
+  <aside>
+    <h4>CATEGORIES</h4>
+    <ul class="tree" id="cats"></ul>
+    <h4>STATUS</h4>
+    <ul class="tree" id="stats"></ul>
+    <h4>QUEUES</h4>
+    <ul class="tree"><li class="sub">🕐 Main download queue</li></ul>
+  </aside>
+  <main>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>File Name</th><th>Q</th><th>Size</th><th>Status</th>
+          <th>Time left</th><th>Transfer rate</th><th>Last Try Date</th><th>Description</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty">
+        <div class="big">⬇️</div>
+        Abhi koi download nahi hai.<br>
+        Upar <b>Add URL</b> dabayein, ya browser mein video par
+        <b>“Download this video”</b> button dabayein.
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="statusbar">
+  <span id="sbCount">0 downloads</span><span id="sbActive"></span><span id="sbSpeed"></span>
+  <div class="sp"></div><span id="sbFolder"></span>
+</div>
+
+<!-- Add URL dialog -->
+<div class="modal" id="addModal"><div class="dlg">
+  <div class="dtitle">⬇ Enter new address to download<button class="x" onclick="closeModal('addModal')">✕</button></div>
+  <div class="dbody">
+    <label>Address (URL):</label>
+    <input type="text" id="addUrl" placeholder="https://…">
+    <details style="margin-top:10px"><summary style="cursor:pointer;color:#24405e">Site login chahiye to (optional)</summary>
+      <label>Username:</label><input type="text" id="addUser" autocomplete="off">
+      <label>Password:</label><input type="text" id="addPass" autocomplete="off" style="-webkit-text-security:disc">
+    </details>
+    <div id="probeBox"></div>
+    <p class="muted">Video page, direct file ya .m3u8 stream — pehle quality check hogi,
+      phir aap quality choose karke download start karein.</p>
+  </div>
+  <div class="dfoot">
+    <button class="btn" onclick="closeModal('addModal')">Cancel</button>
+    <button class="btn" id="probeBtn" onclick="probe()">Check Quality</button>
+    <button class="btn" id="laterBtn" onclick="startAdd(false)" disabled>Download Later</button>
+    <button class="btn primary" id="startBtn" onclick="startAdd(true)" disabled>Start Download</button>
+  </div>
+</div></div>
+
+<!-- Options dialog -->
+<div class="modal" id="setModal"><div class="dlg">
+  <div class="dtitle">⚙ Options<button class="x" onclick="closeModal('setModal')">✕</button></div>
+  <div class="dbody">
+    <label>Save downloads to folder:</label><input type="text" id="setFolder">
+    <label>Connections per download (1–32, IDM style segmented):</label>
+    <input type="number" id="setConn" min="1" max="32">
+    <label>Downloads at the same time (1–10):</label>
+    <input type="number" id="setMax" min="1" max="10">
+    <label>Speed limit KB/s (0 = unlimited):</label>
+    <input type="number" id="setSpeed" min="0">
+    <label>Proxy (optional, masalan http://127.0.0.1:8080):</label>
+    <input type="text" id="setProxy" placeholder="khali = direct connection">
+    <label style="display:flex;gap:8px;align-items:center;margin-top:14px">
+      <input type="checkbox" id="setSound" style="width:auto"> Download complete honay par sound bajao</label>
+    <label style="display:flex;gap:8px;align-items:center">
+      <input type="checkbox" id="setShutdown" style="width:auto"> Saari downloads complete honay par computer band kar do (60 sec warning ke saath)</label>
+  </div>
+  <div class="dfoot">
+    <button class="btn" onclick="closeModal('setModal')">Cancel</button>
+    <button class="btn primary" onclick="saveSettings()">OK</button>
+  </div>
+</div></div>
+
+<!-- Progress dialog -->
+<div class="modal" id="progModal"><div class="dlg">
+  <div class="dtitle">📊 Download progress<button class="x" onclick="closeModal('progModal')">✕</button></div>
+  <div class="dbody" id="progBody"></div>
+  <div class="dfoot" id="progFoot"></div>
+</div></div>
+
+<!-- Help / About dialog -->
+<div class="modal" id="infoModal"><div class="dlg">
+  <div class="dtitle"><span id="infoTitle"></span><button class="x" onclick="closeModal('infoModal')">✕</button></div>
+  <div class="dbody" id="infoBody" style="line-height:1.65"></div>
+  <div class="dfoot"><button class="btn primary" onclick="closeModal('infoModal')">OK</button></div>
+</div></div>
+
+<div class="modal" id="batchModal"><div class="dlg">
+  <div class="dtitle">🧺 Add batch download<button class="x" onclick="closeModal('batchModal')">✕</button></div>
+  <div class="dbody">
+    <label>Har line mein ek link paste karein:</label>
+    <textarea id="batchUrls" rows="9" style="width:100%;padding:8px;border:1px solid #a8b8cc;border-radius:4px;font:inherit"
+      placeholder="https://example.com/video1.mp4&#10;https://example.com/video2.mp4"></textarea>
+    <p class="muted">Ya number pattern: <b>https://site.com/file*.zip</b> likh kar neeche range dein.</p>
+    <div style="display:flex;gap:10px">
+      <div style="flex:1"><label>Number from:</label><input type="number" id="batchFrom" value="1"></div>
+      <div style="flex:1"><label>Number to:</label><input type="number" id="batchTo" value="10"></div>
+    </div>
+  </div>
+  <div class="dfoot">
+    <button class="btn" onclick="closeModal('batchModal')">Cancel</button>
+    <button class="btn" onclick="startBatch(false)">Download Later</button>
+    <button class="btn primary" onclick="startBatch(true)">Start Download</button>
+  </div>
+</div></div>
+
+<div class="modal" id="schedModal"><div class="dlg">
+  <div class="dtitle">🕐 Scheduler<button class="x" onclick="closeModal('schedModal')">✕</button></div>
+  <div class="dbody">
+    <p>Queue rok kar set kiye gaye time par khud start ho jayegi.
+       Pehle downloads ko <b>Download Later</b> se queue mein daal dein.</p>
+    <label>Queue start time:</label>
+    <input type="datetime-local" id="schedAt" style="width:100%;padding:7px 9px;border:1px solid #a8b8cc;border-radius:4px;font:inherit">
+    <p class="muted" id="schedNow"></p>
+  </div>
+  <div class="dfoot">
+    <button class="btn" onclick="clearSchedule()">Schedule Khatam</button>
+    <button class="btn" onclick="closeModal('schedModal')">Cancel</button>
+    <button class="btn primary" onclick="saveSchedule()">OK</button>
+  </div>
+</div></div>
+
+<div class="modal" id="propModal"><div class="dlg">
+  <div class="dtitle">ℹ Download properties<button class="x" onclick="closeModal('propModal')">✕</button></div>
+  <div class="dbody" id="propBody"></div>
+  <div class="dfoot">
+    <button class="btn" onclick="closeModal('propModal')">Cancel</button>
+    <button class="btn primary" onclick="saveProperties()">OK</button>
+  </div>
+</div></div>
+
+<input type="file" id="importFile" accept=".txt" style="display:none">
+<div id="ctx"></div>
+<div id="toast"></div>
+
+<script>
+let state={downloads:[],settings:{},engine:{},version:''}, cat='All', selId=null, probeOpts=[], selOpt=0, progId=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmt(n){if(!n&&n!==0)return'?';const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?2:0)+' '+u[i]}
+function eta(d){if(d.status!=='downloading'||!d.speed||!d.total)return'—';let s=Math.max(0,(d.total-d.done)/d.speed);
+  if(s<60)return Math.ceil(s)+' sec';if(s<3600)return Math.floor(s/60)+' min '+Math.ceil(s%60)+' sec';
+  return Math.floor(s/3600)+' hr '+Math.floor(s%3600/60)+' min'}
+function fileIcon(d){return {Videos:'🎬',Audio:'🎵',Documents:'📄',Compressed:'🗜️',Programs:'💿'}[d.category]||'📦'}
+function hostOf(u){try{return new URL(u).hostname}catch{return''}}
+const APP=(location.hostname==='127.0.0.1'||location.hostname==='localhost')?'':'http://127.0.0.1:17890';
+if(APP)document.querySelector('.titlebar').style.display='none'; // native window ka apna title bar hai
+async function api(path,body){const r=await fetch(APP+path,{method:body?'POST':'GET',
+  headers:{'Content-Type':'application/json','X-ADM-Client':'dashboard'},
+  body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'Error');return j}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',4200)}
+async function refresh(){try{state=await api('/api/state');render()}catch(e){
+  $('sbCount').textContent='App se rabta toot gaya — AfzalixDownloadManager.exe dobara chalayein'}}
+
+function filtered(){
+  const q=($('q').value||'').toLowerCase();
+  return state.downloads.filter(d=>{
+    const inCat = cat==='All' || d.category===cat ||
+      (cat==='Finished'&&d.status==='completed') ||
+      (cat==='Unfinished'&&d.status!=='completed');
+    return inCat && (!q || d.filename.toLowerCase().includes(q) || d.url.toLowerCase().includes(q));
+  });
+}
+function render(){
+  $('ver').textContent='v'+(state.version||'');
+  const eng=state.engine&&state.engine.ytdlp;
+  $('engStatus').textContent=eng?'🎬 Video Engine: installed':'🎬 Video Engine: install karein';
+  $('tbEngine').style.display=eng?'none':'';
+  const cats=[['All','🗂️','All Downloads'],['Compressed','🗜️','Compressed'],['Documents','📄','Documents'],
+    ['Audio','🎵','Music'],['Programs','💿','Programs'],['Videos','🎬','Video'],['Other','📦','Other']];
+  $('cats').innerHTML=cats.map(([key,ic,label])=>{
+    const n=key==='All'?state.downloads.length:state.downloads.filter(d=>d.category===key).length;
+    return `<li class="${cat===key?'active':''}" onclick="cat='${key}';render()">${ic} ${label}<span class="n">${n}</span></li>`}).join('');
+  const stats=[['Finished','✅'],['Unfinished','⏳']];
+  $('stats').innerHTML=stats.map(([key,ic])=>{
+    const n=state.downloads.filter(d=>key==='Finished'?d.status==='completed':d.status!=='completed').length;
+    return `<li class="${cat===key?'active':''}" onclick="cat='${key}';render()">${ic} ${key}<span class="n">${n}</span></li>`}).join('');
+
+  const list=filtered();
+  $('empty').style.display=list.length?'none':'';
+  $('rows').innerHTML=list.map(d=>{
+    const pct=d.total?Math.min(100,d.done/d.total*100):(d.status==='completed'?100:0);
+    const date=new Date(d.created).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    return `<tr class="${selId===d.id?'sel':''}" onclick="selId='${d.id}';render()"
+      ondblclick="dbl('${d.id}')" oncontextmenu="return ctxMenu(event,'${d.id}')">
+      <td><div class="fname"><span class="fic">${fileIcon(d)}</span><span title="${esc(d.url)}">${esc(d.filename)}</span></div>
+        ${d.error?`<div class="err" style="font-size:11.5px">${esc(d.error)}</div>`:''}</td>
+      <td><input type="checkbox" ${d.status!=='completed'?'checked':''} disabled></td>
+      <td>${d.total?fmt(d.total):'—'}</td>
+      <td><span class="st-${d.status}">${d.status==='completed'?'Complete':d.status[0].toUpperCase()+d.status.slice(1)}</span>
+        <div class="pbar ${d.status==='completed'?'':'blue'}"><i style="width:${pct}%"></i></div>
+        <span class="muted">${d.total?pct.toFixed(1)+'% · '+fmt(d.done):fmt(d.done)+' downloaded'}</span></td>
+      <td>${eta(d)}</td>
+      <td>${d.status==='downloading'?fmt(d.speed)+'/sec':'—'}</td>
+      <td class="muted">${date}</td>
+      <td class="muted">${esc(d.description||d.category)} · ${esc(hostOf(d.url))}</td></tr>`}).join('');
+
+  const sel=state.downloads.find(d=>d.id===selId);
+  $('tbResume').disabled=!sel||!['paused','error','queued'].includes(sel.status);
+  $('tbStop').disabled=!sel||sel.status!=='downloading';
+  $('tbDelete').disabled=!sel;
+  const act=state.downloads.filter(d=>d.status==='downloading');
+  $('sbCount').textContent=state.downloads.length+' downloads';
+  $('sbActive').textContent=act.length?act.length+' active':'';
+  $('sbSpeed').textContent=act.length?'Total '+fmt(act.reduce((a,d)=>a+(d.speed||0),0))+'/sec':'';
+  $('sbFolder').textContent=(state.settings.queueStopped?
+    (state.settings.scheduleAt?'🕐 Queue scheduled: '+new Date(state.settings.scheduleAt).toLocaleString():'⏸ Queue stopped')
+    :'▶ Queue running')+' · '+(state.settings.folder||'');
+  checkCompletions();
+  if(progId&&$('progModal').classList.contains('open'))renderProgress();
+}
+function dbl(id){const d=state.downloads.find(x=>x.id===id);if(!d)return;
+  if(d.status==='completed')act(id,'openFolder');else{progId=id;renderProgress();$('progModal').classList.add('open')}}
+function progressSel(){if(selId)dbl(selId)}
+function renderProgress(){
+  const d=state.downloads.find(x=>x.id===progId);if(!d)return;
+  const pct=d.total?Math.min(100,d.done/d.total*100):0;
+  const segs=(d.segments&&d.segments.length)?d.segments:
+    [{start:0,end:Math.max(d.total-1,0),done:d.done}];
+  $('progBody').innerHTML=`
+    <div class="fname"><span class="fic">${fileIcon(d)}</span><span>${esc(d.filename)}</span></div>
+    <div class="muted" style="word-break:break-all;margin-top:4px">${esc(d.url)}</div>
+    <div class="pbar blue" style="width:100%;height:14px;margin-top:14px"><i style="width:${pct}%"></i></div>
+    <div style="text-align:center;font-weight:600;margin-top:4px">${pct.toFixed(1)}%</div>
+    <label style="margin-top:12px">Connections / segments (${segs.length}):</label>
+    <div class="segwrap">${segs.map(s=>{const len=Math.max(s.end-s.start+1,1);
+      return `<div class="seg"><i style="width:${Math.min(100,s.done/len*100)}%"></i></div>`}).join('')}</div>
+    <label style="margin-top:10px">Speed graph:</label>
+    <canvas id="speedGraph" width="500" height="70" style="width:100%;background:#fff;border:1px solid #c3cfe0;border-radius:4px"></canvas>
+    <div class="kv">
+      <b>File size</b><span>${d.total?fmt(d.total):'—'}</span>
+      <b>Downloaded</b><span>${fmt(d.done)}</span>
+      <b>Transfer rate</b><span>${d.status==='downloading'?fmt(d.speed)+'/sec':'—'}</span>
+      <b>Time left</b><span>${eta(d)}</span>
+      <b>Status</b><span class="st-${d.status}">${d.status}</span>
+      <b>Save to</b><span style="word-break:break-all">${esc(d.finalPath||(d.folder+'\\'+d.category))}</span>
+    </div>
+    ${d.error?`<div class="err">${esc(d.error)}</div>`:''}`;
+  const cv=document.getElementById('speedGraph');
+  if(cv){const g=cv.getContext('2d'),hist=speedHist[d.id]||[];
+    const max=Math.max(...hist,1024);g.strokeStyle='#1a6fc4';g.lineWidth=2;g.beginPath();
+    hist.forEach((v,i)=>{const x=i/Math.max(hist.length-1,1)*cv.width,y=cv.height-4-(v/max)*(cv.height-10);
+      i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+    g.fillStyle='#5a6d85';g.font='11px Segoe UI';g.fillText(fmt(max)+'/sec',6,13)}
+  $('progFoot').innerHTML=`
+    ${d.status==='downloading'?`<button class="btn" onclick="act('${d.id}','pause')">⏸ Pause</button>`:''}
+    ${['paused','error'].includes(d.status)?`<button class="btn primary" onclick="act('${d.id}','resume')">▶ Resume</button>`:''}
+    ${d.kind==='hls'&&d.status==='downloading'?`<button class="btn" onclick="act('${d.id}','finalize')">⏹ Stop &amp; Save</button>`:''}
+    ${d.status==='completed'?`<button class="btn primary" onclick="act('${d.id}','openFolder')">📂 Open folder</button>`:''}
+    <button class="btn" onclick="closeModal('progModal')">Close</button>`;
+}
+async function act(id,action){try{await api('/api/action',{id,action});refresh()}catch(e){toast(e.message)}}
+function actSel(action){if(selId)act(selId,action)}
+function openFolderSel(){if(selId)act(selId,'openFolder')}
+async function deleteSel(){if(!selId)return;if(!confirm('Selected download list se hata dein?'))return;
+  await act(selId,'delete');selId=null}
+async function deleteCompleted(){for(const d of state.downloads.filter(x=>x.status==='completed'))
+  await api('/api/action',{id:d.id,action:'delete'});refresh()}
+async function bulk(action){for(const d of state.downloads){
+  if(action==='pause'&&d.status==='downloading')await api('/api/action',{id:d.id,action});
+  if(action==='resume'&&['paused','error'].includes(d.status))await api('/api/action',{id:d.id,action});}refresh()}
+
+/* context menu */
+function ctxMenu(e,id){e.preventDefault();selId=id;render();
+  const d=state.downloads.find(x=>x.id===id);const c=$('ctx');
+  c.innerHTML=`
+    ${['paused','error','queued'].includes(d.status)?`<button onclick="hideCtx();act('${id}','resume')">▶ Resume</button>`:''}
+    ${d.status==='downloading'?`<button onclick="hideCtx();act('${id}','pause')">⏸ Stop</button>`:''}
+    <button onclick="hideCtx();progId='${id}';renderProgress();$('progModal').classList.add('open')">📊 Progress window</button>
+    <button onclick="hideCtx();act('${id}','openFolder')">📂 Open folder</button>
+    <button onclick="hideCtx();selId='${id}';propertiesSel()">ℹ Properties…</button>
+    <button onclick="hideCtx();navigator.clipboard.writeText('${esc(d.url)}');toast('URL copy ho gaya')">🔗 Copy URL</button>
+    <button onclick="hideCtx();deleteSel()">🗑 Delete</button>`;
+  c.style.display='block';c.style.left=Math.min(e.clientX,innerWidth-220)+'px';c.style.top=e.clientY+'px';
+  return false}
+function hideCtx(){$('ctx').style.display='none'}
+document.addEventListener('click',e=>{hideCtx();
+  if(!e.target.closest('.menu'))document.querySelectorAll('.menu').forEach(m=>m.classList.remove('open'))});
+document.querySelectorAll('.menu>button').forEach(b=>b.onclick=e=>{e.stopPropagation();
+  const m=b.parentElement,was=m.classList.contains('open');
+  document.querySelectorAll('.menu').forEach(x=>x.classList.remove('open'));
+  if(!was)m.classList.add('open')});
+
+/* add download */
+function openAdd(){$('addModal').classList.add('open');$('probeBox').innerHTML='';
+  $('startBtn').disabled=true;$('laterBtn').disabled=true;setTimeout(()=>$('addUrl').focus(),50)}
+function closeModal(id){$(id).classList.remove('open');if(id==='progModal')progId=null}
+async function probe(){const url=$('addUrl').value.trim();if(!url)return toast('Pehle link paste karein');
+  $('probeBtn').disabled=true;$('probeBox').innerHTML='<p class="muted">Check ho raha hai…</p>';
+  try{const r=await api('/api/probe',{url});
+    if(r.needsEngine){$('probeBox').innerHTML=`<p>Is site ke liye <b>Video Engine</b> chahiye (free, ek dafa install).</p>
+      <button class="btn primary" onclick="installEngine()">🎬 Video Engine Install karein</button>`;
+      $('startBtn').disabled=true;$('laterBtn').disabled=true;return}
+    probeOpts=r.options;selOpt=0;
+    $('probeBox').innerHTML=`<label><b>${esc(r.title)}</b> — quality choose karein:</label>`+
+      r.options.map((o,i)=>`<div class="opt ${i===0?'sel':''}" onclick="selOpt=${i};
+        document.querySelectorAll('.opt').forEach((e,j)=>e.classList.toggle('sel',j===${i}))">
+        <span>${esc(o.label)}</span><span>⬇</span></div>`).join('');
+    $('startBtn').disabled=!r.options.length;$('laterBtn').disabled=!r.options.length;
+  }catch(e){$('probeBox').innerHTML=`<p class="err">${esc(e.message)}</p>`}
+  $('probeBtn').disabled=false}
+async function startAdd(now){const url=$('addUrl').value.trim();const o=probeOpts[selOpt]||{};
+  try{await api('/api/add',{url,kind:o.kind,formatId:o.formatId,startNow:now,
+    username:$('addUser').value,password:$('addPass').value});
+    closeModal('addModal');toast(now?'Download start ho gaya ⬇':'Queue mein add ho gaya');refresh()}
+  catch(e){toast(e.message)}}
+$('addUrl').addEventListener('keydown',e=>{if(e.key==='Enter')probe()});
+
+/* options / engine / help */
+function openSettings(){const s=state.settings;$('setFolder').value=s.folder||'';
+  $('setConn').value=s.connections||16;$('setMax').value=s.maxConcurrent||3;
+  $('setSpeed').value=s.speedLimitKB||0;$('setProxy').value=s.proxy||'';
+  $('setSound').checked=!s.disableSound;$('setShutdown').checked=!!s.shutdownWhenDone;
+  $('setModal').classList.add('open')}
+async function saveSettings(){try{await api('/api/settings',{folder:$('setFolder').value,
+  connections:+$('setConn').value,maxConcurrent:+$('setMax').value,speedLimitKB:+$('setSpeed').value,
+  proxy:$('setProxy').value.trim(),disableSound:!$('setSound').checked,
+  shutdownWhenDone:$('setShutdown').checked});
+  closeModal('setModal');toast('Options save ho gayi');refresh()}catch(e){toast(e.message)}}
+async function installEngine(){toast('Video Engine install ho raha hai…');
+  try{await api('/api/install-engine',{});toast('Video Engine install ho gaya 🎬');refresh()}
+  catch(e){toast(e.message)}}
+function showInfo(title,html){$('infoTitle').textContent=title;$('infoBody').innerHTML=html;
+  $('infoModal').classList.add('open')}
+function showHelp(){showInfo('❓ Extension kaisay lagayein',`
+  <b>Chrome / Edge / Brave:</b><br>
+  1. <b>chrome://extensions</b> kholein<br>
+  2. <b>Developer mode</b> ON karein<br>
+  3. <b>Load unpacked</b> → package ka <b>extension</b> folder select karein<br>
+  4. Toolbar mein pin kar lein<br><br>
+  Phir kisi bhi video par <b>“Download this video”</b> button aayega,
+  right-click menu bhi milega, aur browser downloads khud is app mein aayengi.
+  App chalta rehna chahiye.`)}
+function showAbout(){showInfo('ℹ About',`
+  <b>Afzalix Download Manager v${esc(state.version)}</b><br>
+  IDM-style fast segmented downloads, video button extension, quality select,
+  HLS streams, pause/resume aur queue — sab free, koi account nahi, koi tracking nahi.<br><br>
+  Sirf wohi content download karein jis ki aap ko ijazat ho.
+  DRM wali sites (Netflix waghera) download nahi hoti.`)}
+async function shutdownApp(){if(!confirm('Afzalix Download Manager band kar dein? Chalti downloads pause ho jayengi.'))return;
+  try{await api('/api/shutdown',{})}catch(e){}
+  document.body.innerHTML=`<div style="text-align:center;padding:90px 20px">
+    <div style="font-size:44px">⬇️</div><h2>App band ho gaya</h2>
+    <p style="color:#5a6d85">Dobara chalane ke liye AfzalixDownloadManager.exe par double-click karein.</p></div>`}
+let prevStatus={}, speedHist={};
+function checkCompletions(){
+  for(const d of state.downloads){
+    if(prevStatus[d.id]&&prevStatus[d.id]!=='completed'&&d.status==='completed'){
+      toast('✅ Complete: '+d.filename);
+      if(!state.settings.disableSound){try{
+        const ctx=new (window.AudioContext||window.webkitAudioContext)();
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.connect(g);g.connect(ctx.destination);o.frequency.value=880;
+        g.gain.setValueAtTime(.15,ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.5);
+        o.start();o.stop(ctx.currentTime+.5);}catch(e){}}
+    }
+    prevStatus[d.id]=d.status;
+    if(d.status==='downloading'){speedHist[d.id]=speedHist[d.id]||[];
+      speedHist[d.id].push(d.speed||0);if(speedHist[d.id].length>60)speedHist[d.id].shift()}
+  }
+}
+async function queueAct(action){try{await api('/api/action',{id:'',action});
+  toast(action==='startQueue'?'▶ Queue start ho gayi':'⏸ Queue rok di gayi');refresh()}catch(e){toast(e.message)}}
+function openBatch(){$('batchModal').classList.add('open');setTimeout(()=>$('batchUrls').focus(),50)}
+async function startBatch(now){
+  let urls=$('batchUrls').value.split(/\n/).map(s=>s.trim()).filter(Boolean);
+  const expanded=[];
+  for(const u of urls){
+    if(u.includes('*')){const from=+$('batchFrom').value,to=+$('batchTo').value;
+      for(let i=from;i<=to&&expanded.length<500;i++)expanded.push(u.replace('*',i));
+    }else expanded.push(u);
+  }
+  if(!expanded.length)return toast('Pehle links paste karein');
+  try{const r=await api('/api/add-batch',{urls:expanded,startNow:now});
+    closeModal('batchModal');toast(r.added+' downloads add ho gayi');refresh()}catch(e){toast(e.message)}}
+function openScheduler(){$('schedNow').textContent=state.settings.scheduleAt?
+  'Abhi schedule: '+new Date(state.settings.scheduleAt).toLocaleString():'Abhi koi schedule nahi hai.';
+  $('schedModal').classList.add('open')}
+async function saveSchedule(){const v=$('schedAt').value;if(!v)return toast('Time choose karein');
+  try{await api('/api/schedule',{at:new Date(v).toISOString()});closeModal('schedModal');
+    toast('🕐 Queue us time par khud start ho jayegi');refresh()}catch(e){toast(e.message)}}
+async function clearSchedule(){await api('/api/schedule',{at:''});
+  await api('/api/action',{id:'',action:'startQueue'});closeModal('schedModal');refresh()}
+function exportList(){window.open(APP+'/api/export','_blank')}
+$('importFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const urls=(await f.text()).split(/\n/).map(s=>s.trim()).filter(s=>/^https?:/i.test(s));
+  const r=await api('/api/add-batch',{urls,startNow:false});
+  toast(r.added+' links queue mein import ho gaye');refresh()});
+function propertiesSel(){const d=state.downloads.find(x=>x.id===selId);if(!d)return toast('Pehle download select karein');
+  $('propBody').innerHTML=`
+    <label style="margin-top:10px">Speed graph:</label>
+    <canvas id="speedGraph" width="500" height="70" style="width:100%;background:#fff;border:1px solid #c3cfe0;border-radius:4px"></canvas>
+    <div class="kv">
+      <b>URL</b><span style="word-break:break-all">${esc(d.url)}</span>
+      <b>Size</b><span>${d.total?fmt(d.total):'—'}</span>
+      <b>Status</b><span>${d.status}</span>
+      <b>Resume capability</b><span>${d.resumeOk?'Yes — pause/resume chalega':'Server par munhasir hai'}</span>
+      <b>Save to</b><span style="word-break:break-all">${esc(d.finalPath||(d.folder+'\\'+d.category))}</span>
+    </div>
+    <label>File name:</label><input type="text" id="propName" value="${esc(d.filename)}">
+    <label>Connections (1–32):</label><input type="number" id="propConn" min="1" max="32" value="${d.connections}">
+    <label>Category:</label><input type="text" id="propCat" value="${esc(d.category)}">
+    <label>Description:</label><input type="text" id="propDesc" value="${esc(d.description||'')}">
+    <p class="muted">Chalti download par tabdeeli ke liye pehle Stop karein.</p>`;
+  $('propModal').classList.add('open')}
+async function saveProperties(){try{await api('/api/update',{id:selId,
+  filename:$('propName').value,connections:+$('propConn').value,
+  category:$('propCat').value,description:$('propDesc').value});
+  closeModal('propModal');toast('Properties save ho gayi');refresh()}catch(e){toast(e.message)}}
+refresh();setInterval(refresh,1000);
+</script>
+</body>
+</html>

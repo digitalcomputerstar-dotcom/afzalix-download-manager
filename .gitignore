@@ -1,0 +1,4 @@
+build/bin/
+*.exe
+*.zip
+.DS_Store
