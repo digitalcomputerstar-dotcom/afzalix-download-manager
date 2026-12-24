@@ -33,8 +33,18 @@ jobs:
         shell: pwsh
         run: |
           $env:PATH += ";$env:USERPROFILE\go\bin;C:\Program Files (x86)\NSIS"
+          # CGO band: warna torrent library libgcc_s_seh-1.dll maangti hai
+          # jo aam PC par nahi hoti (v1.2.0 ka asal bug).
+          $env:CGO_ENABLED = "0"
           wails build -platform windows/amd64 -nsis -trimpath -webview2 download
           Get-ChildItem build\bin
+          # DLL dependency check: exe kisi bahar ki DLL par na rukay.
+          $bytes = [System.IO.File]::ReadAllBytes("build\bin\AfzalixDownloadManager.exe")
+          $text = [System.Text.Encoding]::ASCII.GetString($bytes)
+          if ($text -match "libgcc|libstdc\+\+|libwinpthread") {
+            throw "Exe ab bhi bahar ki DLL maang raha hai"
+          }
+          Write-Host "DLL check pass: koi libgcc/libstdc++ dependency nahi"
 
       - name: Package extension + portable (yt-dlp saath)
         shell: pwsh
