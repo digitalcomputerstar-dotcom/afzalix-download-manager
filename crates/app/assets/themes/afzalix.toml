@@ -1,0 +1,77 @@
+# Afzal: Afzalix Download Manager's own built-in theme, and the default on a fresh install.
+# ADM's blue-teal brand: a deep navy ladder in the dark, an airy blue-white in the light, one
+# blue (#0b5fff) for the accent, selections and buttons, and teal for the progress fills.
+#
+# The classic look is untouched by this theme: Afzalix is a separate built-in, picked in
+# View → Theme like any other, and a theme file names only what it changes. A few seeds per
+# variant derive every other colour (`crate::derive`), so the pairs that must read — text,
+# links, the accent button's white text on the brand blue (5.1:1) — keep WCAG 2.1 AA by
+# construction, in both variants.
+#
+# The dark variant's accent role is the lighter #4da3ff (it inks lines and focus on the navy,
+# where the brand blue is quiet), while its fills — selection, accent buttons, checks — are
+# the brand blue itself with white text, as in the light variant.
+
+name = "Afzalix"
+icons = "color"
+
+[controls]
+field-focus = "line"
+check = "fluent"
+button = "fluent"
+progress = "line"
+scroll = "overlay"
+caption = "system"
+focus = "dotted"
+
+[seeds.light]
+background = "#eef3fb"
+surface = "#ffffff"
+header = "#f4f8fe"
+text = "#0a1633"
+accent = "#0b5fff"
+selection = "#0b5fff"
+error = "#c42b1c"
+warning = "#9d5d00"
+success = "#0f7b0f"
+
+[seeds.dark]
+background = "#0d1526"
+surface = "#101b33"
+header = "#0a1220"
+text = "#ffffff"
+accent = "#4da3ff"
+selection = "#0b5fff"
+error = "#ff9999"
+warning = "#f7b040"
+success = "#3ecf7a"
+
+[light]
+# The accent button is the brand blue with white text (5.1:1); the derived hover and pressed
+# shades step darker from it, so the pair reads in every state.
+"button.accent" = "#0b5fff"
+"button.accent.text" = "#ffffff"
+
+# Teal progress: the fills only (the thin line, the phone's bars, a meter's fill).
+"progress.bar" = "#00a88f"
+"phone.meter" = "#00a88f"
+"meter.fill" = "#12a594"
+
+[dark]
+# The fills in the brand blue with white text (5.1:1), its steps darker — never the lighter
+# accent, which is for lines and focus on the navy.
+"button.accent" = "#0b5fff"
+"button.accent.hot" = "#1f6ae0"
+"button.accent.pressed" = "#0a54e6"
+"button.accent.bottom" = "#0847b0"
+"button.accent.text" = "#ffffff"
+"button.accent.text.pressed" = "#dbeaff"
+"check.on" = "#0b5fff"
+"check.on.hot" = "#1f6ae0"
+"check.on.pressed" = "#0a54e6"
+"check.mark" = "#ffffff"
+
+# Teal progress: the fills only (the thin line, the phone's bars, a meter's fill).
+"progress.bar" = "#00d0b8"
+"phone.meter" = "#00d0b8"
+"meter.fill" = "#12a594"
