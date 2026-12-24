@@ -4900,7 +4900,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-adblock"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "adblock",
  "serde_json",
@@ -4908,7 +4908,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-android"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "android_logger",
  "eframe",
@@ -4925,7 +4925,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-app"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "arboard",
  "base64 0.23.1",
@@ -4998,7 +4998,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-aria2"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -5016,7 +5016,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-cli"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -5035,7 +5035,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-cnl"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "aes",
  "axum",
@@ -5048,7 +5048,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-crash"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "async-trait",
  "breakpad-symbols",
@@ -5074,7 +5074,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-debrid"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "bytes",
  "chrono",
@@ -5094,7 +5094,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-engine"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -5149,7 +5149,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-extract"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "crc32fast",
  "flate2",
@@ -5163,14 +5163,14 @@ dependencies = [
 
 [[package]]
 name = "mdm-filedialog"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "rfd",
 ]
 
 [[package]]
 name = "mdm-geo"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "lzma-rust2",
  "png 0.18.1",
@@ -5179,7 +5179,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-ipc"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "craft-atomic",
  "dirs 7.0.0",
@@ -5192,7 +5192,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-labserver"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
@@ -5223,7 +5223,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-mcp"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "mdm-ipc",
  "rmcp",
@@ -5237,7 +5237,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-nmhost"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "chrono",
  "mdm-ipc",
@@ -5248,7 +5248,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-remote"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -5272,7 +5272,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-tools"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
@@ -5305,7 +5305,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-torrent"
-version = "0.5.9"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "flate2",
@@ -8229,9 +8229,9 @@ dependencies = [
 
 [[package]]
 name = "sevenz-rust2"
-version = "0.27.0"
+version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e668242e054ba8b7360918104c30c6685bdedf847909a784cf267d002f40a6a"
+checksum = "2ab5b2612d7dfdab380507d98c3264f332cd4a4a125de4d853f258c455acdbd0"
 dependencies = [
  "crc32fast",
  "js-sys",
