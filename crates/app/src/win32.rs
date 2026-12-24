@@ -6709,11 +6709,11 @@ mod default_apps_tests {
     fn the_settings_page_names_the_registration() {
         assert_eq!(
             default_apps_uri(false),
-            "ms-settings:defaultapps?registeredAppUser=Afzal%20Download%20Manager"
+            "ms-settings:defaultapps?registeredAppUser=Afzalix%20Download%20Manager"
         );
         assert_eq!(
             default_apps_uri(true),
-            "ms-settings:defaultapps?registeredAppMachine=Afzal%20Download%20Manager"
+            "ms-settings:defaultapps?registeredAppMachine=Afzalix%20Download%20Manager"
         );
     }
 
